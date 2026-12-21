@@ -13,10 +13,10 @@ interface ToolbarProps {
 }
 
 export default function Toolbar({ friend }: ToolbarProps) {
-  const { state: dialogState, toggle } = useContext(DialogContext)!;
+  const { state: dialogState, toggle, dialog } = useContext(DialogContext)!;
   const { t } = useTranslation();
   return (
-    <div id="toolbar" onPointerUp={(e) => { toggle(); e.stopPropagation(); }} className={classes({ active: dialogState })}>
+    <div id="toolbar" onPointerUp={(e) => { if ((e.target as Element).closest('dialog')) return; toggle(); e.stopPropagation(); }} className={classes({ active: dialogState })}>
       {friend
         ? <Avatar user={friend} />
         : <span className="offline-icon">
@@ -24,6 +24,7 @@ export default function Toolbar({ friend }: ToolbarProps) {
             <PersonIcon className="material-icons-svg notranslate" />
           </span>}
       <h2>{friend?.name ?? t('local')}</h2>
+      {dialog}
     </div>
   );
 } 

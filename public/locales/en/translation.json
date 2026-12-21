@@ -2,6 +2,8 @@
   "gameover": "Game Over",
   "winner": "Winner: {{name}}",
   "login": "Play {{name}}",
+  "loginInstructions": "Sign in to invite friends or resume online games. Or roll the dice to play offline.",
+  "invitationInstructions": "Sign in to play with your friend, or decline the invitation to play offline.",
   "signOut": "Sign Out",
   "friends": "Friends",
   "search": "Search for friends",

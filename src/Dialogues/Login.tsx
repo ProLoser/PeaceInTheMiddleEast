@@ -121,6 +121,7 @@ export default function Login({ reset, friend, load }: LoginProps) {
                 </menu>
                 <h1>{t('login', { name: friend?.name || t('online') })}</h1>
             </header>
+            <p>{t(friend ? 'invitationInstructions' : 'loginInstructions')}</p>
             <div ref={elementRef} />
             {friend ?
                 <>

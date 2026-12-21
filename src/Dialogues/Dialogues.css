@@ -1,11 +1,31 @@
 dialog {
   z-index: 1;
-  background: var(--dialog-background-color);
+  background: var(--dialog-menu-background-color);
   color: var(--primary-color);
   backdrop-filter: blur(10px);
-  width: auto;
   text-align: center;
   border-radius: 10px;
+  box-sizing: border-box;
+  margin: 0;
+  width: min(320px, calc(100vw - 10vmin));
+  overflow: visible;
+  writing-mode: horizontal-tb;
+
+  .dialog-content {
+    max-height: calc(100dvh - 180px);
+    overflow-y: auto;
+  }
+
+  &::before {
+    content: '';
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    background: var(--dialog-menu-background-color);
+    border-left: inherit;
+    border-top: inherit;
+    transform: rotate(45deg);
+  }
 
   header {
     > h1:first-of-type {
@@ -33,19 +53,28 @@ dialog {
 
   /* Portrait layout (mobile) */
   @media (orientation: portrait) {
-    top: 100px;
-    left: 40px;
-    right: 40px;
-    > :first-child {
-      margin-top: 0;
+    top: 100%;
+    left: 0;
+    right: auto;
+    &::before {
+      top: -9px;
+      left: 30px;
     }
   }
 
   /* Landscape layout (laptop / tablet ) */
   @media (orientation: landscape) {
-    top: 40px;
-    left: 100px;
-    right: 100px;
+    top: 0;
+    left: 100%;
+    right: auto;
+    .dialog-content {
+      max-height: calc(100dvh - 10vmin - 2em);
+    }
+    &::before {
+      top: 30px;
+      left: -9px;
+      transform: rotate(-45deg);
+    }
   }
 }
 

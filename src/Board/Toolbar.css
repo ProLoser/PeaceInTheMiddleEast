@@ -1,5 +1,7 @@
 #toolbar {
   gap: 5px;
+  position: relative;
+  z-index: 1;
   .avatar, .offline-icon {
     width: 4em;
     height: 4em;

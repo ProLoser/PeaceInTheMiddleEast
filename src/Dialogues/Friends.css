@@ -2,9 +2,19 @@
     from {
         transform: rotate(0deg);
     }
+    @keyframes pulsate-dark {
+        from { background-color: transparent; }
+        to { background-color: #175a30; }
+    }
 
     to {
         transform: rotate(360deg);
+    }
+
+    @media (prefers-color-scheme: dark) {
+        #friends ul li.pulsate {
+            animation-name: pulsate-dark;
+        }
     }
 }
 #friends {

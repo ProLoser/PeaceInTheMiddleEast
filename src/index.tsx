@@ -37,11 +37,14 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 );
 
 const diceSound = new Audio('./shake-and-roll-dice-soundbible.mp3');
+const previewFriends = (import.meta.env.DEV || import.meta.env.BASE_URL.startsWith('/preview/'))
+  && new URLSearchParams(location.search).get('preview') === 'friends';
 
 export function App() {
   const { t } = useTranslation();
   const [game, setGame] = useState<Game>(newGame);
   const [user, setUser] = useState<SnapshotOrNullType>(null);
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [match, setMatch] = useState<Match | null>(null);
   const [chats, setChats] = useState<SnapshotOrNullType>(null);
   const [friend, setFriend] = useState<SnapshotOrNullType>(null);
@@ -296,12 +299,14 @@ export function App() {
   }, [load, user]);
 
   useEffect(() => { // auth observer
+    if (previewFriends) return;
     const friendId = location.pathname.slice(import.meta.env.BASE_URL.length).split('/')[0]
 
     let unsubscribeUser: (() => void) | null;
     let previousUserKey: string | null = null;
 
     const unregisterAuthObserver = firebase.auth().onAuthStateChanged(async authUser => {
+      setSignedIn(!!authUser);
       if (authUser) { // User is signed in
         const userRef = firebase.database().ref(`users/${authUser.uid}`);
         const snapshot = await userRef.get();
@@ -444,6 +449,8 @@ export function App() {
   return (
     <Dialogues
       user={user}
+      signedIn={signedIn}
+      previewFriends={previewFriends}
       friend={friendData}
       load={load}
       reset={reset}
