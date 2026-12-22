@@ -1,4 +1,56 @@
 #login {
+    .login-options {
+        display: grid;
+        grid-template-areas: "heading" "auth" "offline";
+    }
+
+    .login-options > header {
+        grid-area: heading;
+        min-width: 0;
+        position: relative;
+    }
+
+    .login-auth {
+        grid-area: auth;
+        min-width: 0;
+    }
+
+    .offline-option {
+        grid-area: offline;
+        min-width: 0;
+    }
+
+    .offline-option p {
+        margin: 0.75em 0;
+        white-space: pre-line;
+    }
+
+    .offline-option .dialog-button,
+    .firebaseui-idp-button {
+        min-width: 0;
+        width: min(220px, 100%);
+    }
+
+    @media (orientation: landscape) {
+        .login-options {
+            grid-template-areas: "heading auth" "offline auth";
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-rows: auto 1fr;
+            column-gap: 1em;
+            align-items: start;
+        }
+    }
+
+    @media (orientation: landscape) and (max-width: 600px) {
+        h1 {
+            font-size: 1.4em;
+            margin-bottom: 0.5em;
+        }
+        .offline-option p {
+            font-size: 0.875em;
+        }
+    }
+
     hr {
         width: 100px;
         margin: 24px auto;

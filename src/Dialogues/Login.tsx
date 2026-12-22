@@ -18,6 +18,7 @@ import BugReportIcon from '@material-design-icons/svg/filled/bug_report.svg?reac
 import InfoIcon from '@material-design-icons/svg/filled/info.svg?react';
 import PolicyIcon from '@material-design-icons/svg/filled/policy.svg?react';
 import CancelIcon from '@material-design-icons/svg/filled/cancel.svg?react';
+import CasinoIcon from '@material-design-icons/svg/filled/casino.svg?react';
 
 // Configure FirebaseUI.
 const uiConfig = {
@@ -37,12 +38,14 @@ const uiConfig = {
 };
 
 type LoginProps = {
-    reset: () => void;
+    reset: () => boolean;
+    rollDice: () => void;
+    offlineStarted: boolean;
     friend?: User;
     load: () => void;
 };
 
-export default function Login({ reset, friend, load }: LoginProps) {
+export default function Login({ reset, rollDice, offlineStarted, friend, load }: LoginProps) {
     const { t } = useTranslation();
     const [userSignedIn, setUserSignedIn] = useState(false);
     const elementRef = useRef(null);
@@ -79,49 +82,63 @@ export default function Login({ reset, friend, load }: LoginProps) {
 
     return (
         <section id="login">
-            <header>
-                <button
-                    aria-haspopup="menu"
-                    aria-expanded={isExpanded}
-                    onPointerUp={() => setIsExpanded(!isExpanded)}
-                >
-                    <MenuIcon className="material-icons-svg notranslate" />
-                </button>
-                <menu>
-                    {document.fullscreenEnabled ?
+            <div className="login-options">
+                <header>
+                    <button
+                        aria-haspopup="menu"
+                        aria-expanded={isExpanded}
+                        onPointerUp={() => setIsExpanded(!isExpanded)}
+                    >
+                        <MenuIcon className="material-icons-svg notranslate" />
+                    </button>
+                    <menu>
+                        {document.fullscreenEnabled ?
+                            <li>
+                                <ToggleFullscreen />
+                            </li>
+                            : null}
                         <li>
-                            <ToggleFullscreen />
+                            <a onPointerUp={(e) => { e.preventDefault(); reset(); }} href="#">
+                                <RestartAltIcon className="material-icons-svg notranslate" />
+                                {t('reset')}
+                            </a>
                         </li>
-                        : null}
-                    <li>
-                        <a onPointerUp={(e) => { e.preventDefault(); reset(); }} href="#">
-                            <RestartAltIcon className="material-icons-svg notranslate" />
-                            {t('reset')}
-                        </a>
-                    </li>
-                    <li>
-                        <a href="https://github.com/ProLoser/PeaceInTheMiddleEast/issues/new" target="_blank">
-                            <BugReportIcon className="material-icons-svg notranslate" />
-                            {t('reportBug')}
-                        </a>
-                    </li>
-                    <li>
-                        <a href="https://github.com/ProLoser/PeaceInTheMiddleEast/" target="_blank" rel="noopener noreferrer">
-                            <InfoIcon className="material-icons-svg notranslate" />
-                            {t('about')}
-                        </a>
-                    </li>
-                    <li>
-                        <a href="https://github.com/ProLoser/PeaceInTheMiddleEast/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">
-                            <PolicyIcon className="material-icons-svg notranslate" />
-                            {t('privacyPolicy')}
-                        </a>
-                    </li>
-                    <Version />
-                </menu>
-                <h1>{t('login', { name: friend?.name || t('online') })}</h1>
-            </header>
-            <div ref={elementRef} />
+                        <li>
+                            <a href="https://github.com/ProLoser/PeaceInTheMiddleEast/issues/new" target="_blank">
+                                <BugReportIcon className="material-icons-svg notranslate" />
+                                {t('reportBug')}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://github.com/ProLoser/PeaceInTheMiddleEast/" target="_blank" rel="noopener noreferrer">
+                                <InfoIcon className="material-icons-svg notranslate" />
+                                {t('about')}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://github.com/ProLoser/PeaceInTheMiddleEast/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">
+                                <PolicyIcon className="material-icons-svg notranslate" />
+                                {t('privacyPolicy')}
+                            </a>
+                        </li>
+                        <Version />
+                    </menu>
+                    <h1>{t('login', { name: friend?.name || t('online') })}</h1>
+                </header>
+                <div className="login-auth" ref={elementRef} />
+                <div className="offline-option">
+                    <p>{t(offlineStarted ? 'offlineStartedInstructions' : 'loginInstructions')}</p>
+                    <button className="dialog-button" onClick={() => {
+                        if (offlineStarted && !reset()) return;
+                        if (friend) load();
+                        if (!offlineStarted) rollDice();
+                        toggle(false);
+                    }}>
+                        {offlineStarted ? <RestartAltIcon className="material-icons-svg notranslate" /> : <CasinoIcon className="material-icons-svg notranslate" />}
+                        {t(offlineStarted ? 'resetBoard' : 'rollDice')}
+                    </button>
+                </div>
+            </div>
             {friend ?
                 <>
                     <hr />

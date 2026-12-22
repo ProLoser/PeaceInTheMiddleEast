@@ -23,6 +23,7 @@ import { playCheckerSound } from './Utils';
 import type firebaseType from 'firebase/compat/app';
 import * as Sentry from "@sentry/react";
 import { useTranslation } from 'react-i18next';
+import { openOldestWaitingMatch } from './oldestWaitingMatch';
 
 import { Suspense } from "react";
 
@@ -37,11 +38,16 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 );
 
 const diceSound = new Audio('./shake-and-roll-dice-soundbible.mp3');
+const previewFriends = (import.meta.env.DEV || import.meta.env.BASE_URL.startsWith('/preview/'))
+  && new URLSearchParams(location.search).get('preview') === 'friends';
 
 export function App() {
   const { t } = useTranslation();
   const [game, setGame] = useState<Game>(newGame);
   const [user, setUser] = useState<SnapshotOrNullType>(null);
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [offlineStarted, setOfflineStarted] = useState(false);
+  const [autoOpenedMatch, setAutoOpenedMatch] = useState(0);
   const [match, setMatch] = useState<Match | null>(null);
   const [chats, setChats] = useState<SnapshotOrNullType>(null);
   const [friend, setFriend] = useState<SnapshotOrNullType>(null);
@@ -51,9 +57,11 @@ export function App() {
   const hadMatchRef = useRef(false);
   const gameSnapshotRef = useRef<SnapshotOrNullType>(null);
   const boardRef = useRef<HTMLDivElement>(null);
+  const loadVersionRef = useRef(0);
 
-  const load = useCallback(async (friendId?: string | false, authUserUid?: string) => {
-    if (friendId === 'PeaceInTheMiddleEast' || friendId === '__' || friendId === 'preview') return;
+  const load = useCallback(async (friendId?: string | false, authUserUid?: string, existingOnly = false) => {
+    if (friendId === 'PeaceInTheMiddleEast' || friendId === '__' || friendId === 'preview') return false;
+    const loadVersion = ++loadVersionRef.current;
     console.log('Loading', friendId, 'with authUserUid:', authUserUid);
     
     setSelected(null)
@@ -67,27 +75,36 @@ export function App() {
       if (window.location.pathname !== import.meta.env.BASE_URL) {
         window.history.pushState(null, '', import.meta.env.BASE_URL);
       }
-      return;
+      return true;
     }
 
     // Online match - load friend and match data
     const database = firebase.database();
 
     const friendSnapshot = await database.ref(`users/${friendId}`).get();
+    if (loadVersion !== loadVersionRef.current) return false;
     if (!friendSnapshot.exists()) {
       console.error('User not found', friendId);
+      if (existingOnly) return false;
       setFriend(null);
       setMatch(null);
       setChats(null);
       if (window.location.pathname !== import.meta.env.BASE_URL) {
         window.history.pushState(null, '', import.meta.env.BASE_URL);
       }
-      return;
+      return false;
     }
     
+    const matchSnapshot = authUserUid
+      ? await database.ref(`matches/${authUserUid}/${friendId}`).get()
+      : null;
+    if (loadVersion !== loadVersionRef.current ||
+        (existingOnly && (!matchSnapshot?.exists() || matchSnapshot.val()?.turn !== authUserUid))) return false;
+
     // Friend exists - now update URL and state
     setFriend(friendSnapshot);
     setGame(newGame());
+    setOfflineStarted(false);
     if (window.location.pathname !== `${import.meta.env.BASE_URL}${friendId}`) {
       window.history.pushState(null, '', `${import.meta.env.BASE_URL}${friendId}`);
     }
@@ -96,12 +113,11 @@ export function App() {
       setMatch(null);
       setChats(null);
       console.log('User not authenticated, only loaded friend details.');
-      return;
+      return true;
     }
 
-    const matchSnapshot = await database.ref(`matches/${authUserUid}/${friendId}`).get();
-    if (matchSnapshot.exists()) {
-      setMatch(await matchSnapshot.val());
+    if (matchSnapshot?.exists()) {
+      setMatch(matchSnapshot.val());
     } else { // Create new match
       const gameRef = database.ref('games').push();
       const chatRef = database.ref('chats').push();
@@ -114,6 +130,7 @@ export function App() {
       database.ref(`matches/${friendId}/${authUserUid}`).set(data);
       setMatch(data);
     }
+    return true;
   }, []);
 
   const reset = useCallback(() => {
@@ -123,9 +140,12 @@ export function App() {
       if (match)
         firebase.database().ref(`games/${match.game}`).set(data);
       setGame(data);
+      if (!match) setOfflineStarted(false);
       setUsedDice([]);
       setSelected(null);
+      return true;
     }
+    return false;
   }, [match, t]);
 
   const isMyTurn = useMemo<boolean>(() => 
@@ -160,6 +180,8 @@ export function App() {
       database.ref(`matches/${user.key}/${friend.key}`).update({ turn: user.key });
       database.ref(`matches/${friend.key}/${user.key}`).update({ turn: user.key });
     } else { // local
+      loadVersionRef.current++;
+      setOfflineStarted(true);
       setGame({
         ...game,
         dice,
@@ -296,15 +318,21 @@ export function App() {
   }, [load, user]);
 
   useEffect(() => { // auth observer
-    const friendId = location.pathname.slice(import.meta.env.BASE_URL.length).split('/')[0]
-
+    if (previewFriends) return;
+    const versionRef = loadVersionRef;
     let unsubscribeUser: (() => void) | null;
     let previousUserKey: string | null = null;
+    let active = true;
 
     const unregisterAuthObserver = firebase.auth().onAuthStateChanged(async authUser => {
+      loadVersionRef.current++;
+      unsubscribeUser?.();
+      previousUserKey = null;
+      setSignedIn(!!authUser);
       if (authUser) { // User is signed in
         const userRef = firebase.database().ref(`users/${authUser.uid}`);
         const snapshot = await userRef.get();
+        if (!active || firebase.auth().currentUser?.uid !== authUser.uid) return;
         if (!snapshot.exists()) { // Upload initial user data
           const data: User = {
             uid: authUser.uid,
@@ -323,7 +351,32 @@ export function App() {
           const currentUserKey = userSnapshot?.key;
           if (previousUserKey !== currentUserKey) {
             previousUserKey = currentUserKey || null;
-            load(friendId, authUser.uid);
+            const friendId = location.pathname.slice(import.meta.env.BASE_URL.length).split('/')[0];
+            if (friendId) {
+              load(friendId, authUser.uid);
+            } else {
+              const loadVersion = loadVersionRef.current;
+              firebase.database().ref(`matches/${authUser.uid}`).orderByChild('sort').get()
+                .then(async matches => {
+                  if (!active || loadVersion !== loadVersionRef.current || firebase.auth().currentUser?.uid !== authUser.uid) return;
+                  const candidates: (Pick<Match, 'turn' | 'sort'> & { friendId: string })[] = [];
+                  matches.forEach(candidate => {
+                    if (candidate.key) candidates.push({ ...candidate.val(), friendId: candidate.key });
+                    return false;
+                  });
+                  let expectedVersion = loadVersion;
+                  await openOldestWaitingMatch(candidates, authUser.uid, async friendId => {
+                    if (!active || expectedVersion !== loadVersionRef.current || firebase.auth().currentUser?.uid !== authUser.uid) return 'cancelled';
+                    expectedVersion++;
+                    const loaded = await load(friendId, authUser.uid, true);
+                    if (!active || expectedVersion !== loadVersionRef.current || firebase.auth().currentUser?.uid !== authUser.uid) return 'cancelled';
+                    if (!loaded) return 'stale';
+                    setAutoOpenedMatch(version => version + 1);
+                    return 'opened';
+                  });
+                })
+                .catch(error => console.error('Error loading waiting matches:', error));
+            }
           }
         }
         userRef.on('value', onUserValue);
@@ -334,10 +387,12 @@ export function App() {
       } else { // User is signed out
         setUser(null);
         setMatch(null);
-        load(friendId);
+        load(location.pathname.slice(import.meta.env.BASE_URL.length).split('/')[0]);
       }
     });
     return () => {
+      active = false;
+      versionRef.current++;
       unregisterAuthObserver();
       unsubscribeUser?.()
     };
@@ -444,9 +499,14 @@ export function App() {
   return (
     <Dialogues
       user={user}
+      signedIn={signedIn}
+      previewFriends={previewFriends}
       friend={friendData}
       load={load}
       reset={reset}
+      rollDice={rollDice}
+      offlineStarted={offlineStarted}
+      autoOpenedMatch={autoOpenedMatch}
       chats={chats}
       gameover={winner}
     >

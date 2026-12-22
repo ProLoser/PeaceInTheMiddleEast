@@ -7,7 +7,7 @@ import { DialogContext } from '.';
 import firebase from 'firebase/compat/app';
 import 'firebase/compat/auth';
 import 'firebase/compat/database';
-import { User, Match, SnapshotOrNullType, Modal } from '../Types';
+import { User, Match, Modal } from '../Types';
 import Avatar from '../Avatar';
 import './Friends.css'
 import { classes } from '../Utils';
@@ -30,21 +30,23 @@ import LogoutIcon from '@material-design-icons/svg/filled/logout.svg?react';
 type Users = { [key: string]: User }
 
 type FriendsProps = {
-    user: SnapshotOrNullType;
+    user: Pick<firebase.database.DataSnapshot, 'key' | 'val'> | null;
     friend?: User;
     load: (userId?: string | false, key?: string) => void;
     reset: () => void;
+    preview?: boolean;
 }
 
 type NotificationStatus = NotificationPermission | 'unsupported' | 'processing';
 
-export default function Friends({ user, load, reset, friend }: FriendsProps) {
+export default function Friends({ user, load, reset, friend, preview = false }: FriendsProps) {
     const { t } = useTranslation();
     const { toggle } = useContext(DialogContext)!;
 
     const searchRef = useRef<HTMLInputElement>(null);
     const fcmTokenRef = useRef<string | undefined>(undefined);
     const [users, setUsers] = useState<Users>({});
+    const [previewSearch, setPreviewSearch] = useState('');
     const [isExpanded, setIsExpanded] = useState(false);
     const menuButtonRef = useRef<HTMLButtonElement>(null);
     const menuRef = useRef<HTMLMenuElement>(null);
@@ -73,7 +75,7 @@ export default function Friends({ user, load, reset, friend }: FriendsProps) {
     const [hasFcmToken, setHasFcmToken] = useState(false);
 
     useEffect(() => {
-        if (!user?.key) return;
+        if (!user?.key || preview) return;
 
         const queryMatches = firebase.database().ref(`matches/${user.key}`).orderByChild('sort').limitToLast(100);
         const matchesSubscriber = (snapshot: firebase.database.DataSnapshot) => {
@@ -117,9 +119,13 @@ export default function Friends({ user, load, reset, friend }: FriendsProps) {
             tokensRef.off('value', tokensSubscriber);
             queryMatches.off('value', matchesSubscriber);
         }
-    }, [user?.key]);
+    }, [user?.key, preview]);
 
     const onSearch: ChangeEventHandler<HTMLInputElement> = useCallback(async () => {
+        if (preview) {
+            setPreviewSearch(searchRef.current?.value || '');
+            return;
+        }
         if (searchRef.current?.value) {
             const search = searchRef.current.value
             const searchSnapshot = await firebase.database().ref('users').orderByChild('search').startAt(search.toLocaleLowerCase()).get();
@@ -127,13 +133,13 @@ export default function Friends({ user, load, reset, friend }: FriendsProps) {
         } else {
             setSearchResults(null)
         }
-    }, []);
+    }, [preview]);
 
     const handleLoad = useCallback((userId: string | false) => {
-        if (!user?.key) return;
+        if (!user?.key || preview) return;
         load(userId, user.key);
         toggle(false);
-    }, [load, user?.key, toggle]);
+    }, [load, user?.key, toggle, preview]);
 
     const handleReset = useCallback((event: PointerEvent<HTMLAnchorElement>) => {
         event.preventDefault();
@@ -164,6 +170,22 @@ export default function Friends({ user, load, reset, friend }: FriendsProps) {
         searchRef.current?.value
         && !(new RegExp(searchRef.current?.value, 'i')).test(user.name)
         && !(new RegExp(searchRef.current?.value, 'i')).test(user.uid)
+
+    if (preview) {
+        const names = ['Alex Morgan', 'Sam Taylor', 'Jordan Lee', 'Casey Kim', 'Riley Chen', 'Avery Patel',
+            'Jamie Park', 'Robin Davis', 'Charlie Reed', 'Drew Martin', 'Emery Jones', 'Cameron Bell',
+            'Quinn Adams', 'Morgan Blake', 'Parker Gray', 'Taylor Brooks', 'Skyler James', 'Reese Lane',
+            'Rowan Ellis', 'Hayden Cruz', 'Dakota Flynn', 'Sage Harper', 'Kendall Moore', 'Jules Stone'];
+        names.forEach((name, index) => {
+            if (!name.toLowerCase().includes(previewSearch.toLowerCase())) return;
+            const mockFriend: User = { uid: `preview-${index}`, name, search: name.toLowerCase(), photoURL: null, language: 'en' };
+            const mockMatch: Match = {
+                game: '', chat: '', sort: new Date(NOW.getTime() - (index + 1) * 3600000).toISOString(),
+                turn: index < 3 ? user.key || undefined : undefined,
+            };
+            renderFriends.push(row(mockFriend, mockMatch));
+        });
+    }
 
     matches?.forEach(match => {
         const matchData: Match = match.val()
@@ -251,6 +273,7 @@ export default function Friends({ user, load, reset, friend }: FriendsProps) {
                 ref={menuButtonRef}
                 aria-haspopup="menu"
                 aria-expanded={isExpanded}
+                disabled={preview}
                 onPointerUp={() => setIsExpanded(!isExpanded)}
             >
                 <MenuIcon className="material-icons-svg notranslate" />
