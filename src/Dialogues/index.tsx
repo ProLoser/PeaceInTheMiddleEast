@@ -21,13 +21,16 @@ interface DialoguesProps {
   previewFriends?: boolean;
   friend: User | undefined;
   load: (friendId?: string | false, authUser?: string) => void;
-  reset: () => void;
+  reset: () => boolean;
+  rollDice: () => void;
+  offlineStarted: boolean;
+  autoOpenedMatch: number;
   chats: SnapshotOrNullType;
   gameover: User | undefined;
   children: React.ReactNode
 }
 
-export default function Dialogues({ user, signedIn, previewFriends = false, friend, load, reset, chats, gameover, children }: DialoguesProps) {
+export default function Dialogues({ user, signedIn, previewFriends = false, friend, load, reset, rollDice, offlineStarted, autoOpenedMatch, chats, gameover, children }: DialoguesProps) {
   const [state, setState] = useState<string | boolean>(previewFriends ? Modal.Friends : false);
   const [lastDialog, setLastDialog] = useState<Modal>(Modal.Friends);
   const interacted = useRef(false);
@@ -58,6 +61,10 @@ export default function Dialogues({ user, signedIn, previewFriends = false, frie
     initialized.current = true;
     if (!signedIn && !interacted.current) setState(Modal.Friends);
   }, [signedIn]);
+
+  useEffect(() => {
+    if (autoOpenedMatch) setState(false);
+  }, [autoOpenedMatch]);
 
   const isOpen = (friend && !user) || !!state || !!gameover;
 
@@ -92,11 +99,11 @@ export default function Dialogues({ user, signedIn, previewFriends = false, frie
             <Gameover user={gameover} reset={reset} winner={user?.key === gameover.uid} />
           ) : null
         ) : (
-          <Login reset={reset} friend={friend} load={load} />
+          <Login reset={reset} rollDice={rollDice} offlineStarted={offlineStarted} friend={friend} load={load} />
         )}
         </div>
       </dialog>
-  ), [isOpen, user, state, load, reset, friend, chats, gameover, toggle, previewFriends]);
+  ), [isOpen, user, state, load, reset, rollDice, offlineStarted, friend, chats, gameover, toggle, previewFriends]);
   const value = useMemo(() => ({ state, toggle, dialog }), [state, toggle, dialog]);
 
   return (

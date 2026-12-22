@@ -18,6 +18,7 @@ import BugReportIcon from '@material-design-icons/svg/filled/bug_report.svg?reac
 import InfoIcon from '@material-design-icons/svg/filled/info.svg?react';
 import PolicyIcon from '@material-design-icons/svg/filled/policy.svg?react';
 import CancelIcon from '@material-design-icons/svg/filled/cancel.svg?react';
+import CasinoIcon from '@material-design-icons/svg/filled/casino.svg?react';
 
 // Configure FirebaseUI.
 const uiConfig = {
@@ -37,12 +38,14 @@ const uiConfig = {
 };
 
 type LoginProps = {
-    reset: () => void;
+    reset: () => boolean;
+    rollDice: () => void;
+    offlineStarted: boolean;
     friend?: User;
     load: () => void;
 };
 
-export default function Login({ reset, friend, load }: LoginProps) {
+export default function Login({ reset, rollDice, offlineStarted, friend, load }: LoginProps) {
     const { t } = useTranslation();
     const [userSignedIn, setUserSignedIn] = useState(false);
     const elementRef = useRef(null);
@@ -121,8 +124,21 @@ export default function Login({ reset, friend, load }: LoginProps) {
                 </menu>
                 <h1>{t('login', { name: friend?.name || t('online') })}</h1>
             </header>
-            <p>{t(friend ? 'invitationInstructions' : 'loginInstructions')}</p>
-            <div ref={elementRef} />
+            <div className="login-options">
+                <div ref={elementRef} />
+                <div className="offline-option">
+                    <p>{t(friend ? 'invitationInstructions' : offlineStarted ? 'offlineStartedInstructions' : 'loginInstructions')}</p>
+                    <button className="dialog-button" onClick={() => {
+                        if (offlineStarted && !reset()) return;
+                        if (friend) load();
+                        if (!offlineStarted) rollDice();
+                        toggle(false);
+                    }}>
+                        {offlineStarted ? <RestartAltIcon className="material-icons-svg notranslate" /> : <CasinoIcon className="material-icons-svg notranslate" />}
+                        {t(offlineStarted ? 'reset' : 'rollDice')}
+                    </button>
+                </div>
+            </div>
             {friend ?
                 <>
                     <hr />

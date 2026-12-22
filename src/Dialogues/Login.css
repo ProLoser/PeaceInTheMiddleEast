@@ -1,4 +1,41 @@
 #login {
+    .login-options {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .offline-option p {
+        margin: 0.75em 0;
+    }
+
+    .offline-option .dialog-button,
+    .firebaseui-idp-button {
+        min-width: 0;
+        width: min(220px, 100%);
+    }
+
+    @media (orientation: landscape) {
+        .login-options {
+            flex-direction: row;
+            align-items: flex-start;
+            gap: 1em;
+        }
+        .login-options > * {
+            flex: 1 1 220px;
+            min-width: 0;
+        }
+    }
+
+    @media (orientation: landscape) and (max-width: 600px) {
+        h1 {
+            font-size: 1.4em;
+            margin-bottom: 0.5em;
+        }
+        .offline-option p {
+            font-size: 0.875em;
+        }
+    }
+
     hr {
         width: 100px;
         margin: 24px auto;

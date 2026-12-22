@@ -67,6 +67,9 @@ dialog {
     top: 0;
     left: 100%;
     right: auto;
+    &:has(#login) {
+      width: min(560px, calc(100vw - 10vmin - 100%));
+    }
     .dialog-content {
       max-height: calc(100dvh - 10vmin - 2em);
     }
