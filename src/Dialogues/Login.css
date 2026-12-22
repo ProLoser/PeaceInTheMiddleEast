@@ -1,11 +1,28 @@
 #login {
     .login-options {
-        display: flex;
-        flex-direction: column;
+        display: grid;
+        grid-template-areas: "heading" "auth" "offline";
+    }
+
+    .login-options > header {
+        grid-area: heading;
+        min-width: 0;
+        position: relative;
+    }
+
+    .login-auth {
+        grid-area: auth;
+        min-width: 0;
+    }
+
+    .offline-option {
+        grid-area: offline;
+        min-width: 0;
     }
 
     .offline-option p {
         margin: 0.75em 0;
+        white-space: pre-line;
     }
 
     .offline-option .dialog-button,
@@ -16,13 +33,11 @@
 
     @media (orientation: landscape) {
         .login-options {
-            flex-direction: row;
-            align-items: flex-start;
-            gap: 1em;
-        }
-        .login-options > * {
-            flex: 1 1 220px;
-            min-width: 0;
+            grid-template-areas: "heading auth" "offline auth";
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-rows: auto 1fr;
+            column-gap: 1em;
+            align-items: start;
         }
     }
 

@@ -82,52 +82,52 @@ export default function Login({ reset, rollDice, offlineStarted, friend, load }:
 
     return (
         <section id="login">
-            <header>
-                <button
-                    aria-haspopup="menu"
-                    aria-expanded={isExpanded}
-                    onPointerUp={() => setIsExpanded(!isExpanded)}
-                >
-                    <MenuIcon className="material-icons-svg notranslate" />
-                </button>
-                <menu>
-                    {document.fullscreenEnabled ?
-                        <li>
-                            <ToggleFullscreen />
-                        </li>
-                        : null}
-                    <li>
-                        <a onPointerUp={(e) => { e.preventDefault(); reset(); }} href="#">
-                            <RestartAltIcon className="material-icons-svg notranslate" />
-                            {t('reset')}
-                        </a>
-                    </li>
-                    <li>
-                        <a href="https://github.com/ProLoser/PeaceInTheMiddleEast/issues/new" target="_blank">
-                            <BugReportIcon className="material-icons-svg notranslate" />
-                            {t('reportBug')}
-                        </a>
-                    </li>
-                    <li>
-                        <a href="https://github.com/ProLoser/PeaceInTheMiddleEast/" target="_blank" rel="noopener noreferrer">
-                            <InfoIcon className="material-icons-svg notranslate" />
-                            {t('about')}
-                        </a>
-                    </li>
-                    <li>
-                        <a href="https://github.com/ProLoser/PeaceInTheMiddleEast/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">
-                            <PolicyIcon className="material-icons-svg notranslate" />
-                            {t('privacyPolicy')}
-                        </a>
-                    </li>
-                    <Version />
-                </menu>
-                <h1>{t('login', { name: friend?.name || t('online') })}</h1>
-            </header>
             <div className="login-options">
-                <div ref={elementRef} />
+                <header>
+                    <button
+                        aria-haspopup="menu"
+                        aria-expanded={isExpanded}
+                        onPointerUp={() => setIsExpanded(!isExpanded)}
+                    >
+                        <MenuIcon className="material-icons-svg notranslate" />
+                    </button>
+                    <menu>
+                        {document.fullscreenEnabled ?
+                            <li>
+                                <ToggleFullscreen />
+                            </li>
+                            : null}
+                        <li>
+                            <a onPointerUp={(e) => { e.preventDefault(); reset(); }} href="#">
+                                <RestartAltIcon className="material-icons-svg notranslate" />
+                                {t('reset')}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://github.com/ProLoser/PeaceInTheMiddleEast/issues/new" target="_blank">
+                                <BugReportIcon className="material-icons-svg notranslate" />
+                                {t('reportBug')}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://github.com/ProLoser/PeaceInTheMiddleEast/" target="_blank" rel="noopener noreferrer">
+                                <InfoIcon className="material-icons-svg notranslate" />
+                                {t('about')}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://github.com/ProLoser/PeaceInTheMiddleEast/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">
+                                <PolicyIcon className="material-icons-svg notranslate" />
+                                {t('privacyPolicy')}
+                            </a>
+                        </li>
+                        <Version />
+                    </menu>
+                    <h1>{t('login', { name: friend?.name || t('online') })}</h1>
+                </header>
+                <div className="login-auth" ref={elementRef} />
                 <div className="offline-option">
-                    <p>{t(friend ? 'invitationInstructions' : offlineStarted ? 'offlineStartedInstructions' : 'loginInstructions')}</p>
+                    <p>{t(offlineStarted ? 'offlineStartedInstructions' : 'loginInstructions')}</p>
                     <button className="dialog-button" onClick={() => {
                         if (offlineStarted && !reset()) return;
                         if (friend) load();
@@ -135,7 +135,7 @@ export default function Login({ reset, rollDice, offlineStarted, friend, load }:
                         toggle(false);
                     }}>
                         {offlineStarted ? <RestartAltIcon className="material-icons-svg notranslate" /> : <CasinoIcon className="material-icons-svg notranslate" />}
-                        {t(offlineStarted ? 'reset' : 'rollDice')}
+                        {t(offlineStarted ? 'resetBoard' : 'rollDice')}
                     </button>
                 </div>
             </div>
