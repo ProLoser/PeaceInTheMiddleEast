@@ -23,7 +23,7 @@ import { playCheckerSound } from './Utils';
 import type firebaseType from 'firebase/compat/app';
 import * as Sentry from "@sentry/react";
 import { useTranslation } from 'react-i18next';
-import { oldestWaitingMatch } from './oldestWaitingMatch';
+import { openOldestWaitingMatch } from './oldestWaitingMatch';
 
 import { Suspense } from "react";
 
@@ -85,6 +85,7 @@ export function App() {
     if (loadVersion !== loadVersionRef.current) return false;
     if (!friendSnapshot.exists()) {
       console.error('User not found', friendId);
+      if (existingOnly) return false;
       setFriend(null);
       setMatch(null);
       setChats(null);
@@ -363,13 +364,16 @@ export function App() {
                     if (candidate.key) candidates.push({ ...candidate.val(), friendId: candidate.key });
                     return false;
                   });
-                  const oldestFriendId = oldestWaitingMatch(candidates, authUser.uid);
-                  if (oldestFriendId) {
-                    const loaded = await load(oldestFriendId, authUser.uid, true);
-                    if (loaded && active && loadVersionRef.current === loadVersion + 1 && firebase.auth().currentUser?.uid === authUser.uid) {
-                      setAutoOpenedMatch(version => version + 1);
-                    }
-                  }
+                  let expectedVersion = loadVersion;
+                  await openOldestWaitingMatch(candidates, authUser.uid, async friendId => {
+                    if (!active || expectedVersion !== loadVersionRef.current || firebase.auth().currentUser?.uid !== authUser.uid) return 'cancelled';
+                    expectedVersion++;
+                    const loaded = await load(friendId, authUser.uid, true);
+                    if (!active || expectedVersion !== loadVersionRef.current || firebase.auth().currentUser?.uid !== authUser.uid) return 'cancelled';
+                    if (!loaded) return 'stale';
+                    setAutoOpenedMatch(version => version + 1);
+                    return 'opened';
+                  });
                 })
                 .catch(error => console.error('Error loading waiting matches:', error));
             }
