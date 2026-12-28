@@ -127,7 +127,7 @@ export default function Login({ reset, rollDice, offlineStarted, friend, load }:
                 </header>
                 <div className="login-auth" ref={elementRef} />
                 <div className="offline-option">
-                    <p>{t(offlineStarted ? 'offlineStartedInstructions' : 'loginInstructions')}</p>
+                    <h1>{t('playLocally')}</h1>
                     <button className="dialog-button" onClick={() => {
                         if (offlineStarted && !reset()) return;
                         if (friend) load();

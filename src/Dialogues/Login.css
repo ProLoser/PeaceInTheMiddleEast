@@ -20,11 +20,6 @@
         min-width: 0;
     }
 
-    .offline-option p {
-        margin: 0.75em 0;
-        white-space: pre-line;
-    }
-
     .offline-option .dialog-button,
     .firebaseui-idp-button {
         min-width: 0;
@@ -45,9 +40,6 @@
         h1 {
             font-size: 1.4em;
             margin-bottom: 0.5em;
-        }
-        .offline-option p {
-            font-size: 0.875em;
         }
     }
 
