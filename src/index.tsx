@@ -223,7 +223,11 @@ export function App() {
   , [match, isMyTurn, game.status, game.lastMove, game.color])
 
   const move = useCallback((from: number | Color, to: number) => {
-    if (match && (!moves.has(to) || game.status !== Status.Moving)) return;
+    if (match) {
+      const source = typeof from === 'number' ? from : -1;
+      if ((typeof from !== 'number' && from !== game.color) ||
+        !sources.has(source) || !nextMoves(game, usedDice, source).has(to)) return;
+    }
     const { state: nextState, moveLabel, usedDie } = calculate(game, from, to, usedDice)
     if (!moveLabel) return; // invalid
     playCheckerSound()
@@ -261,7 +265,7 @@ export function App() {
       }
       return newUsedDice;
     });
-  }, [game, match, moves, usedDice, user, friend]);
+  }, [game, match, sources, usedDice, user, friend]);
 
   const onHomeDragOver: DragEventHandler = useCallback((event) => { 
     event.preventDefault(); 

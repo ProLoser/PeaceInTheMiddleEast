@@ -22,9 +22,11 @@ type PieceProps = {
 
 export default function Piece({ color, position, onSelect, enabled = false, ghost = false, moved = false, dragging = false, onPointerUp, onDraggingChange }: PieceProps) {
     const draggingFrame = useRef<number>();
+    const isDragging = useRef(false);
 
     const onDragStart: DragEventHandler = useCallback(event => {
         if (!enabled || position === undefined) return event.preventDefault();
+        isDragging.current = true;
         navigator.vibrate?.(Vibrations.Up)
         const imgEl = (event.currentTarget as HTMLElement).querySelector('img');
         if (imgEl) event.dataTransfer?.setDragImage(imgEl, 50, 50);
@@ -39,6 +41,7 @@ export default function Piece({ color, position, onSelect, enabled = false, ghos
     }, [position, color, onSelect, enabled, onDraggingChange]);
 
     const onDragEnd = useCallback(() => {
+        isDragging.current = false;
         if (draggingFrame.current !== undefined) cancelAnimationFrame(draggingFrame.current);
         draggingFrame.current = undefined;
         onDraggingChange?.(false)
@@ -46,6 +49,10 @@ export default function Piece({ color, position, onSelect, enabled = false, ghos
     }, [onSelect, onDraggingChange]);
     
     return <div className={classes('piece', color, { ghost, moved, dragging })} draggable={enabled && position !== undefined} onPointerUp={event => {
+        if (isDragging.current) {
+            event.stopPropagation();
+            return;
+        }
         if (!enabled || !onPointerUp) return;
         onPointerUp();
         event.stopPropagation();
