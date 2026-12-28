@@ -1,5 +1,8 @@
 {
   "login": "שחק עם {{name}}",
+  "playLocally": "שחקו מקומית",
+  "rollDice": "הטילו את הקוביות",
+  "resetBoard": "אפסו את הלוח",
   "signOut": "התנתק",
   "friends": "חברים",
   "search": "חפש חברים",
