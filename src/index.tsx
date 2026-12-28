@@ -41,6 +41,16 @@ const diceSound = new Audio('./shake-and-roll-dice-soundbible.mp3');
 const previewFriends = (import.meta.env.DEV || import.meta.env.BASE_URL.startsWith('/preview/'))
   && new URLSearchParams(location.search).get('preview') === 'friends';
 
+declare global {
+  interface Window {
+    __e2e__?: {
+      setGame: (state: Partial<Game>) => void;
+      setMatch: (match: Match | null) => void;
+      authReady: boolean;
+    };
+  }
+}
+
 export function App() {
   const { t } = useTranslation();
   const [game, setGame] = useState<Game>(newGame);
@@ -58,6 +68,16 @@ export function App() {
   const gameSnapshotRef = useRef<SnapshotOrNullType>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const loadVersionRef = useRef(0);
+
+  useEffect(() => {
+    if (import.meta.env.DEV) {
+      window.__e2e__ = {
+        setGame: (s) => setGame(p => ({ ...p, ...s } as Game)),
+        setMatch,
+        authReady: false,
+      };
+    }
+  }, []);
 
   const load = useCallback(async (friendId?: string | false, authUserUid?: string, existingOnly = false) => {
     if (friendId === 'PeaceInTheMiddleEast' || friendId === '__' || friendId === 'preview') return false;
@@ -351,6 +371,11 @@ export function App() {
           const currentUserKey = userSnapshot?.key;
           if (previousUserKey !== currentUserKey) {
             previousUserKey = currentUserKey || null;
+            if (import.meta.env.DEV) {
+              requestAnimationFrame(() => requestAnimationFrame(() => {
+                if (window.__e2e__) window.__e2e__.authReady = true;
+              }));
+            }
             const friendId = location.pathname.slice(import.meta.env.BASE_URL.length).split('/')[0];
             if (friendId) {
               load(friendId, authUser.uid);
@@ -388,6 +413,12 @@ export function App() {
         setUser(null);
         setMatch(null);
         load(location.pathname.slice(import.meta.env.BASE_URL.length).split('/')[0]);
+        if (import.meta.env.DEV) {
+          // Double rAF: React has committed load()'s batched state resets by the 2nd frame
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (window.__e2e__) window.__e2e__.authReady = true;
+          }));
+        }
       }
     });
     return () => {
@@ -402,6 +433,7 @@ export function App() {
     if (match) {
       hadMatchRef.current = true;
       gameSnapshotRef.current = null; // reset until first snapshot arrives
+      if (match.game === '__test__') return;
       const gameRef = firebase.database().ref(`games/${match.game}`);
       const onValue = (snapshot: firebaseType.database.DataSnapshot) => {
         gameSnapshotRef.current = snapshot
