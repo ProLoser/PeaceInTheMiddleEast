@@ -18,13 +18,14 @@ interface DialoguesProps {
   user: SnapshotOrNullType;
   friend: User | undefined;
   load: (friendId?: string | false, authUser?: string) => void;
+  playAI: () => void;
   reset: () => void;
   chats: SnapshotOrNullType;
   gameover: User | undefined;
   children: React.ReactNode
 }
 
-export default function Dialogues({ user, friend, load, reset, chats, gameover, children }: DialoguesProps) {
+export default function Dialogues({ user, friend, load, playAI, reset, chats, gameover, children }: DialoguesProps) {
   const [state, setState] = useState<string | boolean>(false);
   const [lastDialog, setLastDialog] = useState<Modal>(Modal.Friends);
   const toggle = useCallback((value?: string | boolean) => {
@@ -62,7 +63,7 @@ export default function Dialogues({ user, friend, load, reset, chats, gameover, 
       <dialog onCancel={() => toggle(false)} open={isOpen}>
         {user ? (
           state === 'friends' ? (
-            <Friends user={user} load={load} reset={reset} friend={friend} />
+            <Friends user={user} load={load} playAI={playAI} reset={reset} friend={friend} />
           ) : state === 'profile' ? (
             <Profile user={user} />
           ) : state === 'chat' ? (

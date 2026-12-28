@@ -28,6 +28,5 @@
   "notificationsEnabled": "Notifications Enabled",
   "enableNotifications": "Enable Notifications",
   "privacyPolicy": "Privacy Policy",
-  "aiOpponent": "AI Opponent",
-  "aiComingSoon": "Coming soon — pick your model"
+  "aiOpponent": "AI Opponent"
 }

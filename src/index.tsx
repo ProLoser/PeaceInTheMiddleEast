@@ -17,7 +17,7 @@ import MoveAnimation from './Board/MoveAnimation';
 import './index.css'
 import './Board/Board.css';
 import './Board/Toolbar.css'
-import { calculate, newGame, nextMoves, rollDie, Vibrations, playAudio, classes, parseUsed, parseMove, parseMovePairs, parseDragData } from './Utils';
+import { calculate, newGame, nextMoves, rollDie, Vibrations, playAudio, classes, parseUsed, parseMove, parseMovePairs, parseDragData, aiMoves, AI_ID } from './Utils';
 import firebase from "./firebase.config";
 import { playCheckerSound } from './Utils';
 import type firebaseType from 'firebase/compat/app';
@@ -38,6 +38,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 
 const diceSound = new Audio('./shake-and-roll-dice-soundbible.mp3');
 
+const AI_USER: User = { uid: AI_ID, name: 'AI Opponent', search: '', photoURL: null, language: 'en' };
+
 export function App() {
   const { t } = useTranslation();
   const [game, setGame] = useState<Game>(newGame);
@@ -47,6 +49,7 @@ export function App() {
   const [friend, setFriend] = useState<SnapshotOrNullType>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [usedDice, setUsedDice] = useState<UsedDie[]>([]);
+  const [ai, setAi] = useState(false);
   const [homeDragOver, setHomeDragOver] = useState<Color | null>(null);
   const hadMatchRef = useRef(false);
   const gameSnapshotRef = useRef<SnapshotOrNullType>(null);
@@ -58,6 +61,7 @@ export function App() {
     
     setSelected(null)
     setUsedDice([])
+    setAi(false);
     
     if (!friendId) {
       // Offline match - preserve current game state
@@ -116,6 +120,19 @@ export function App() {
     }
   }, []);
 
+  const playAI = useCallback(() => {
+    setAi(true);
+    setFriend(null);
+    setMatch(null);
+    setChats(null);
+    setSelected(null);
+    setUsedDice([]);
+    setGame(newGame());
+    if (window.location.pathname !== import.meta.env.BASE_URL) {
+      window.history.pushState(null, '', import.meta.env.BASE_URL);
+    }
+  }, []);
+
   const reset = useCallback(() => {
     if (confirm(t('resetConfirm'))) {
       console.log('Resetting', match?.game);
@@ -129,11 +146,11 @@ export function App() {
   }, [match, t]);
 
   const isMyTurn = useMemo<boolean>(() => 
-    !match 
+    ai ? game.turn !== AI_ID : !match 
       || !game.turn 
       || !!user?.key 
       && user.key === game.turn
-  , [match, user, game.turn]);
+  , [ai, match, user, game.turn]);
 
   const rollDice = useCallback(() => {
     const dice = [rollDie(), rollDie()] as Game['dice'];
@@ -159,6 +176,15 @@ export function App() {
       });
       database.ref(`matches/${user.key}/${friend.key}`).update({ turn: user.key });
       database.ref(`matches/${friend.key}/${user.key}`).update({ turn: user.key });
+    } else if (ai) {
+      if (!isMyTurn || game.status !== Status.Rolling) return;
+      setGame({
+        ...game,
+        dice,
+        color: Color.White,
+        turn: user?.key ?? 'you',
+        status: Status.Moving
+      });
     } else { // local
       setGame({
         ...game,
@@ -173,7 +199,7 @@ export function App() {
     setSelected(null);
     // TODO: autoselect bar, but game.color is not set yet
     // setSelected(match && game.color && game.prison[game.color] ? -1 : null);
-  }, [match, game, isMyTurn, user, friend, usedDice]);
+  }, [ai, match, game, isMyTurn, user, friend, usedDice]);
 
   const moves = useMemo(() => {
     if (!isMyTurn || game.status !== Status.Moving)
@@ -201,18 +227,18 @@ export function App() {
   , [match, isMyTurn, game.status, game.lastMove, game.color])
 
   const move = useCallback((from: number | Color, to: number) => {
-    if (match && (!moves.has(to) || game.status !== Status.Moving)) return;
+    if ((match || ai) && (!moves.has(to) || game.status !== Status.Moving)) return;
     const { state: nextState, moveLabel, usedDie } = calculate(game, from, to, usedDice)
     if (!moveLabel) return; // invalid
     playCheckerSound()
     navigator.vibrate?.(Vibrations.Down)
     setGame(nextState)
     setSelected(null)
-    if (!match) return;
+    if (!match && !ai) return;
     setUsedDice(prev => {
       const newUsedDice = [...prev, { value: usedDie!, label: moveLabel }];
       // If the game ended, publish the game state immediately
-      if (nextState.status === Status.GameOver) {
+      if (match && nextState.status === Status.GameOver) {
         const time = new Date().toISOString();
         const moveLabels = newUsedDice.map(die => die.label).join(' ');
         const moveString = `${nextState.dice.join("-")}: ${moveLabels} (game over)`;
@@ -239,7 +265,7 @@ export function App() {
       }
       return newUsedDice;
     });
-  }, [game, match, moves, usedDice, user, friend]);
+  }, [game, match, ai, moves, usedDice, user, friend]);
 
   const onHomeDragOver: DragEventHandler = useCallback((event) => { 
     event.preventDefault(); 
@@ -434,24 +460,64 @@ export function App() {
     }
   }, [usedDice, game, match, friend, user, moves, selected, isMyTurn]);
 
+  useEffect(() => { // ai: end human turn
+    if (
+      ai
+      && game.turn !== AI_ID
+      && game.status === Status.Moving
+      && (
+        usedDice.length === game.dice.length
+        || (!moves.size && (selected === null || selected === -1))
+      )
+    ) {
+      setGame({ ...game, status: Status.Rolling, turn: AI_ID });
+      setUsedDice([]);
+    }
+  }, [ai, game, usedDice, moves, selected]);
+
+  useEffect(() => { // ai: roll
+    if (!ai || game.turn !== AI_ID || game.status !== Status.Rolling) return;
+    const timeout = setTimeout(() => {
+      const dice = [rollDie(), rollDie()] as Game['dice'];
+      if (dice[0] === dice[1]) dice.push(dice[0], dice[0]);
+      playAudio(diceSound);
+      setGame({ ...game, dice, color: Color.Black, status: Status.Moving });
+    }, 1000);
+    return () => clearTimeout(timeout);
+  }, [ai, game]);
+
+  useEffect(() => { // ai: move
+    if (!ai || game.turn !== AI_ID || game.status !== Status.Moving) return;
+    const timeout = setTimeout(() => {
+      const { state: nextState } = aiMoves(game);
+      playCheckerSound();
+      setGame(nextState.status === Status.GameOver
+        ? nextState
+        : { ...nextState, status: Status.Rolling, turn: user?.key ?? 'you' });
+    }, 1000);
+    return () => clearTimeout(timeout);
+  }, [ai, game, user]);
+
   const winner = useMemo(() => {
     if (game.status !== Status.GameOver) return undefined;
+    if (ai) return game.color === Color.White && user ? user.val() : AI_USER;
     if (game.turn === user?.key) return user?.val();
     if (game.turn === friend?.key) return friend?.val();
     return undefined
-  }, [game.status, game.turn, user, friend])
+  }, [ai, game.status, game.color, game.turn, user, friend])
 
   return (
     <Dialogues
       user={user}
       friend={friendData}
       load={load}
+      playAI={playAI}
       reset={reset}
       chats={chats}
       gameover={winner}
     >
       <div id="board" ref={boardRef} className={game.color}>
-        <Toolbar friend={friendData} />
+        <Toolbar friend={friendData} ai={ai} />
         <Dice
           onPointerUp={rollDice}
           values={game.dice}
@@ -472,7 +538,7 @@ export function App() {
               position={-1}
               color={Color.White}
               onSelect={onSelect}
-              enabled={isMyTurn && (!game.color || game.color === Color.White) && (!match || sources.has(-1))}
+              enabled={isMyTurn && (!game.color || game.color === Color.White) && ((!match && !ai) || sources.has(-1))}
               selected={selected}
             />
           )}
@@ -490,7 +556,7 @@ export function App() {
               position={-1}
               color={Color.Black}
               onSelect={onSelect}
-              enabled={isMyTurn && (!game.color || game.color === Color.Black) && (!match || sources.has(-1))}
+              enabled={isMyTurn && (!game.color || game.color === Color.Black) && ((!match && !ai) || sources.has(-1))}
               selected={selected}
             />
           )}
@@ -526,7 +592,7 @@ export function App() {
         </div>
         {game.board.map((pieces: number, index: number) =>
           <Point
-            enabled={!match || sources.has(index)}
+            enabled={(!match && !ai) || sources.has(index)}
             valid={moves.has(index)}
             key={index}
             pieces={pieces}

@@ -35,12 +35,13 @@ type FriendsProps = {
     user: SnapshotOrNullType;
     friend?: User;
     load: (userId?: string | false, key?: string) => void;
+    playAI: () => void;
     reset: () => void;
 }
 
 type NotificationStatus = NotificationPermission | 'unsupported' | 'processing';
 
-export default function Friends({ user, load, reset, friend }: FriendsProps) {
+export default function Friends({ user, load, playAI, reset, friend }: FriendsProps) {
     const { t } = useTranslation();
     const { toggle } = useContext(DialogContext)!;
 
@@ -329,14 +330,14 @@ export default function Friends({ user, load, reset, friend }: FriendsProps) {
                     {t('local')}
                 </h3>
             </li> : null}
-            <li className="ai-opponent" aria-disabled="true">
+            <li onPointerUp={() => { playAI(); toggle(false); }}>
                 <span className="ai-icon">
                     <SmartToyIcon className="material-icons-svg notranslate" />
                     <AutoAwesomeIcon className="material-icons-svg notranslate" />
                 </span>
                 <div>
                     <h3>{t('aiOpponent')}</h3>
-                    <time>{t('aiComingSoon')}</time>
+                    
                 </div>
             </li>
             {[...myTurnFriends, ...renderFriends]}

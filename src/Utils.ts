@@ -308,6 +308,28 @@ export function calculate(state: Game, from: number | Color | undefined | null, 
     return { state: nextGame, moveLabel, usedDie };
 }
 
+export const AI_ID = 'ai';
+
+/** Temporary AI: plays a random legal move for every available die, preferring hits */
+export function aiMoves(state: Game): { state: Game, used: UsedDie[] } {
+    let current = state;
+    const used: UsedDie[] = [];
+    while (current.status !== Status.GameOver && used.length < current.dice.length) {
+        const sources = [...nextMoves(current, used)];
+        const options: { from: number, to: number }[] = [];
+        sources.forEach(from => nextMoves(current, used, from).forEach(to => options.push({ from, to })));
+        if (!options.length) break;
+        const hits = options.filter(({ to }) => to > -1 && Math.sign(current.board[to]) === -PLAYER_SIGN[current.color!]);
+        const pool = hits.length ? hits : options;
+        const { from, to } = pool[Math.floor(Math.random() * pool.length)];
+        const result = calculate(current, from, to, used);
+        if (!result.moveLabel || result.usedDie === undefined) break;
+        used.push({ value: result.usedDie, label: result.moveLabel });
+        current = result.state;
+    }
+    return { state: current, used };
+}
+
 const audioCache: { [key: string]: HTMLAudioElement } = {};
 
 const checkerSounds = [
