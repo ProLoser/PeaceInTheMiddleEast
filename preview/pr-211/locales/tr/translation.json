@@ -1,5 +1,8 @@
 {
   "login": "{{name}} ile Oyna",
+  "playLocally": "Yerel oyna",
+  "rollDice": "Zarları at",
+  "resetBoard": "Tahtayı sıfırla",
   "signOut": "Çıkış Yap",
   "friends": "Arkadaşlar",
   "search": "Arkadaş ara",
