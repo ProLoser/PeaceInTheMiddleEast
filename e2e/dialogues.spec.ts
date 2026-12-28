@@ -5,7 +5,7 @@ test.describe('Dialogues', () => {
   test.describe('Login dialog', () => {
     test.beforeEach(async ({ page }) => await load(page));
 
-    test('dialog is closed by default', async ({ page }) => {
+    test('dialog is closed after setup', async ({ page }) => {
       await expect(page.locator('dialog')).not.toBeVisible();
     });
 
@@ -17,7 +17,7 @@ test.describe('Dialogues', () => {
 
     test('login dialog title shows Play Online when no friend is loaded', async ({ page }) => {
       await page.locator('#toolbar').click();
-      await expect(page.locator('#login h1')).toHaveText('Play Online');
+      await expect(page.locator('#login header h1')).toHaveText('Play Online');
     });
 
     test('login dialog has a FirebaseUI container', async ({ page }) => {

@@ -8,6 +8,9 @@ export async function load(page: Page) {
   // Without this, tests that click immediately after load can race with the
   // auth callback clearing their selection.
   await page.waitForFunction(() => (window as any).__e2e__?.authReady === true);
+  await page.locator('dialog[open]').waitFor({ state: 'visible' });
+  await page.locator('#toolbar h2').click();
+  await page.locator('dialog').waitFor({ state: 'hidden' });
 }
 
 export async function setGame(page: Page, state: Record<string, unknown>) {

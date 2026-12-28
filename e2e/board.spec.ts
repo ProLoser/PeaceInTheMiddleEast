@@ -34,7 +34,7 @@ test.describe('Board UI', () => {
     });
 
     test('shows account icon when playing locally', async ({ page }) => {
-      await expect(page.locator('#toolbar .material-icons-svg')).toBeVisible();
+      await expect(page.locator('#toolbar .offline-icon .material-icons-svg').last()).toBeVisible();
     });
   });
 

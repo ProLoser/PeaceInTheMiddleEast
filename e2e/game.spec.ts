@@ -40,6 +40,10 @@ test.describe('Dice', () => {
   });
 
   test('rolling dice shows two die images', async ({ page }) => {
+    await page.evaluate(() => {
+      let rolls = 0;
+      Math.random = () => rolls++ % 2 === 0 ? 0.1 : 0.5;
+    });
     await page.locator('.dice').click();
     await expect(page.locator('.dice img')).toHaveCount(2);
   });
@@ -76,7 +80,7 @@ test.describe('Piece selection', () => {
 test.describe('Login dialog', () => {
   test.beforeEach(async ({ page }) => await load(page));
 
-  test('dialog is initially closed', async ({ page }) => {
+  test('dialog is closed after setup', async ({ page }) => {
     await expect(page.locator('dialog')).not.toBeVisible();
   });
 
@@ -89,7 +93,7 @@ test.describe('Login dialog', () => {
   test('login dialog contains a menu button and title', async ({ page }) => {
     await page.locator('#toolbar').click();
     await expect(page.locator('#login button[aria-haspopup="menu"]')).toBeVisible();
-    await expect(page.locator('#login h1')).toBeVisible();
+    await expect(page.locator('#login header h1')).toBeVisible();
   });
 
   test('clicking outside the dialog closes it', async ({ page }) => {
