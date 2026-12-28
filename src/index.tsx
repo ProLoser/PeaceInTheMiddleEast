@@ -37,7 +37,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   </StrictMode>
 );
 
-const diceSound = new Audio('./shake-and-roll-dice-soundbible.mp3');
+const diceSound = './shake-and-roll-dice-soundbible.mp3';
 const previewFriends = (import.meta.env.DEV || import.meta.env.BASE_URL.startsWith('/preview/'))
   && new URLSearchParams(location.search).get('preview') === 'friends';
 
