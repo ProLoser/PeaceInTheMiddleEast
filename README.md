@@ -36,3 +36,5 @@ I use volta to manage node and yarn versions even though it's deprecated, use wh
 
 1. `yarn`
 2. `yarn start`
+
+For a signed-in layout preview with mock friends, open `/?preview=friends` on the local server or append `?preview=friends` to a PR preview URL. The preview does not load or modify account data.
