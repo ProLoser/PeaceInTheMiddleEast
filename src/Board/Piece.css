@@ -9,7 +9,7 @@
     } */
     aspect-ratio: 1;
 
-    & img[draggable="true"], .point[draggable="true"] & {
+    &[draggable="true"] {
         cursor: pointer;
     }
 

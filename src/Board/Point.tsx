@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type DragEventHandler } from "react";
+import { useCallback, useState, type DragEventHandler } from "react";
 import Piece from './Piece'
 import { Color } from "../Types";
 import { Vibrations, classes, parseDragData } from "../Utils";
@@ -9,6 +9,7 @@ type PointProps = {
     position: number,
     selected: number | null,
     onSelect: (position: number | null) => void,
+    onPiecePointerUp: (position: number, enabled: boolean, valid: boolean) => void,
     enabled: boolean,
     valid: boolean,
     ghosts?: number,
@@ -16,10 +17,9 @@ type PointProps = {
     moved?: number
 }
 
-export default function Point({ pieces, move, position, onSelect, selected, enabled, valid, ghosts = 0, ghostHit = 0, moved = 0 }: PointProps) {
+export default function Point({ pieces, move, position, onSelect, onPiecePointerUp, selected, enabled, valid, ghosts = 0, ghostHit = 0, moved = 0 }: PointProps) {
     const [dragging, setDragging] = useState(false);
     const [dragOver, setDragOver] = useState(false);
-    const pieceRef = useRef<HTMLImageElement>(null);
 
     const color = pieces > 0 ? Color.White : Color.Black;
     const ghostColor = ghosts > 0 ? Color.White : Color.Black;
@@ -53,50 +53,29 @@ export default function Point({ pieces, move, position, onSelect, selected, enab
         return move(from, position)
     }, [move, position])
 
-    const onDragStart: DragEventHandler = useCallback((event) => {
-        if (!pieceRef.current) return event.preventDefault();
-        onSelect(position)
-        navigator.vibrate?.(Vibrations.Up)
-        event.dataTransfer?.setDragImage(pieceRef.current, 50, 50);
-        event.dataTransfer?.setData('text', position?.toString());
-        requestAnimationFrame(() => setDragging(true));
-    }, [position, pieceRef, onSelect]);
-
-    const onDragEnd = useCallback(() => {
-        setDragging(false);
-        setDragOver(false);
-        onSelect(null);
-    }, [onSelect]);
-
     const onPointerUp = useCallback(() => {
         if (dragging) return;
-        if (selected === position) {
-            onSelect(null)
-        } else if (selected !== null && valid) {
-            move(selected, position)
-        } else if (enabled) {
-            navigator.vibrate?.(Vibrations.Up)
-            onSelect(position)
-        }
-    }, [position, onSelect, dragging, enabled, selected, move, valid])
+        onPiecePointerUp(position, enabled, valid)
+    }, [position, dragging, enabled, valid, onPiecePointerUp])
     
     return <div className={classes('point', { valid, selected: selected === position, dragOver })} 
-        draggable={enabled && pieces !== 0}
-        onPointerUp={onPointerUp} 
+        onPointerUp={onPointerUp}
         onDragOver={onDragOver}
         onDragEnter={onDragEnter}
         onDragLeave={onDragLeave}
         onDrop={onDrop}
-        onDragStart={onDragStart}
-        onDragEnd={onDragEnd}
     >
         {Array.from({ length: Math.abs(pieces) }, (_, index) => 
             <Piece 
-                ref={index == 0 ? pieceRef : null} 
                 key={index} 
                 color={color} 
                 position={position}
                 onSelect={onSelect} 
+                onPointerUp={() => onPointerUp()}
+                onDraggingChange={isDragging => {
+                    setDragging(isDragging);
+                    if (!isDragging) setDragOver(false);
+                }}
                 enabled={enabled}
                 moved={index >= Math.abs(pieces) - Math.abs(moved)}
                 dragging={dragging && index === Math.abs(pieces) - 1}

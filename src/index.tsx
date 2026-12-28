@@ -300,6 +300,17 @@ export function App() {
     setSelected(position)
   }, [])
 
+  const onPiecePointerUp = useCallback((position: number, enabled: boolean, valid: boolean) => {
+    if (selected === position) {
+      onSelect(null)
+    } else if (selected !== null && valid) {
+      move(selected, position)
+    } else if (enabled) {
+      navigator.vibrate?.(Vibrations.Up)
+      onSelect(position)
+    }
+  }, [selected, onSelect, move])
+
   const friendData: User | undefined = useMemo(() => friend?.val(), [friend])
 
   useEffect(() => { // PopState observer (browser history navigation)
@@ -532,8 +543,8 @@ export function App() {
               position={-1}
               color={Color.White}
               onSelect={onSelect}
+              onPointerUp={() => onPiecePointerUp(-1, true, false)}
               enabled={isMyTurn && (!game.color || game.color === Color.White) && (!match || sources.has(-1))}
-              selected={selected}
             />
           )}
           {lastMove.ghosts[-1] > 0 ? Array.from({ length: lastMove.ghosts[-1] }, (_, index) => 
@@ -550,8 +561,8 @@ export function App() {
               position={-1}
               color={Color.Black}
               onSelect={onSelect}
+              onPointerUp={() => onPiecePointerUp(-1, true, false)}
               enabled={isMyTurn && (!game.color || game.color === Color.Black) && (!match || sources.has(-1))}
-              selected={selected}
             />
           )}
           {lastMove.ghosts[-1] < 0 ? Array.from({ length: Math.abs(lastMove.ghosts[-1]) }, (_, index) => 
@@ -594,6 +605,7 @@ export function App() {
             position={index}
             selected={selected}
             onSelect={onSelect}
+            onPiecePointerUp={onPiecePointerUp}
             ghosts={lastMove.ghosts[index]}
             ghostHit={lastMove.ghostHit[index]}
             moved={lastMove.moved[index]}
