@@ -223,7 +223,11 @@ export function App() {
   , [match, isMyTurn, game.status, game.lastMove, game.color])
 
   const move = useCallback((from: number | Color, to: number) => {
-    if (match && (!moves.has(to) || game.status !== Status.Moving)) return;
+    if (match) {
+      const source = typeof from === 'number' ? from : -1;
+      if ((typeof from !== 'number' && from !== game.color) ||
+        !sources.has(source) || !nextMoves(game, usedDice, source).has(to)) return;
+    }
     const { state: nextState, moveLabel, usedDie } = calculate(game, from, to, usedDice)
     if (!moveLabel) return; // invalid
     playCheckerSound()
@@ -261,7 +265,7 @@ export function App() {
       }
       return newUsedDice;
     });
-  }, [game, match, moves, usedDice, user, friend]);
+  }, [game, match, sources, usedDice, user, friend]);
 
   const onHomeDragOver: DragEventHandler = useCallback((event) => { 
     event.preventDefault(); 
@@ -299,6 +303,17 @@ export function App() {
   const onSelect = useCallback((position: number | null) => {
     setSelected(position)
   }, [])
+
+  const onPiecePointerUp = useCallback((position: number, enabled: boolean, valid: boolean) => {
+    if (selected === position) {
+      onSelect(null)
+    } else if (selected !== null && valid) {
+      move(selected, position)
+    } else if (enabled) {
+      navigator.vibrate?.(Vibrations.Up)
+      onSelect(position)
+    }
+  }, [selected, onSelect, move])
 
   const friendData: User | undefined = useMemo(() => friend?.val(), [friend])
 
@@ -532,8 +547,8 @@ export function App() {
               position={-1}
               color={Color.White}
               onSelect={onSelect}
+              onPointerUp={() => onPiecePointerUp(-1, true, false)}
               enabled={isMyTurn && (!game.color || game.color === Color.White) && (!match || sources.has(-1))}
-              selected={selected}
             />
           )}
           {lastMove.ghosts[-1] > 0 ? Array.from({ length: lastMove.ghosts[-1] }, (_, index) => 
@@ -550,8 +565,8 @@ export function App() {
               position={-1}
               color={Color.Black}
               onSelect={onSelect}
+              onPointerUp={() => onPiecePointerUp(-1, true, false)}
               enabled={isMyTurn && (!game.color || game.color === Color.Black) && (!match || sources.has(-1))}
-              selected={selected}
             />
           )}
           {lastMove.ghosts[-1] < 0 ? Array.from({ length: Math.abs(lastMove.ghosts[-1]) }, (_, index) => 
@@ -594,6 +609,7 @@ export function App() {
             position={index}
             selected={selected}
             onSelect={onSelect}
+            onPiecePointerUp={onPiecePointerUp}
             ghosts={lastMove.ghosts[index]}
             ghostHit={lastMove.ghostHit[index]}
             moved={lastMove.moved[index]}
